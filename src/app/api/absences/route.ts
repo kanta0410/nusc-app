@@ -1,40 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
+import {
+  absenceDeleteStatus,
+  absenceListScope,
+  toAbsenceListItem,
+} from "@/lib/absence-access";
 
 export async function GET(req: NextRequest) {
-  const session = getSession();
+  const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const { searchParams } = new URL(req.url);
-  const activity_id = searchParams.get("activity_id");
+  const scope = absenceListScope(session, searchParams.get("activity_id"));
 
-  if (activity_id) {
-    const absences = await db.getAbsencesByActivity(activity_id);
-    const enriched = absences.map((a: any) => {
-      return { ...a, student_name: a.student?.name ?? "不明" };
-    });
-    return NextResponse.json(enriched);
+  if (scope.kind === "forbidden") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  // Return all absences for the current student
-  if (session.role === "student") {
-    const allAbsences = await db.getAbsences();
-    const absences = allAbsences.filter(
-      (a) => a.student_id === session.id
-    );
+  if (scope.kind === "activity") {
+    const absences = await db.getAbsencesByActivity(scope.activityId);
+    return NextResponse.json(absences.map(toAbsenceListItem));
+  }
+
+  if (scope.kind === "own") {
+    const absences = await db.getAbsencesByStudent(session.id);
     return NextResponse.json(absences);
   }
 
-  // Admin: return all
   const absences = await db.getAbsences();
   return NextResponse.json(absences);
 }
 
 export async function POST(req: NextRequest) {
-  const session = getSession();
+  const session = await getSession();
   if (!session || session.role !== "student") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -59,11 +60,24 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const session = getSession();
+  const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const { id } = await req.json();
+
+  const body = await req.json().catch(() => null);
+  const id = body?.id;
+  if (typeof id !== "string" || id.length === 0) {
+    return NextResponse.json({ error: "不正なリクエストです" }, { status: 400 });
+  }
+
+  const absence = await db.getAbsenceById(id);
+  const status = absenceDeleteStatus(session, absence);
+  if (status !== 200) {
+    const error = status === 404 ? "欠席が見つかりません" : "Forbidden";
+    return NextResponse.json({ error }, { status });
+  }
+
   await db.deleteAbsence(id);
   return NextResponse.json({ ok: true });
 }

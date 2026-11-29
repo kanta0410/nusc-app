@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 
-export default function RootPage() {
-  const session = getSession();
+export default async function RootPage() {
+  const session = await getSession();
   if (!session) redirect("/login");
   if (session.role === "admin") redirect("/admin");
   redirect("/student");

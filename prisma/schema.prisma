@@ -10,7 +10,7 @@ datasource db {
 model Student {
   id       String    @id @default(cuid())
   name     String    @unique
-  password String    @default("nusc")
+  password String
   role     String    @default("student")
   absences Absence[]
 }

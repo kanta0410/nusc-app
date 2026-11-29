@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import StudentDashboardClient from "./StudentDashboardClient";
 
 export default async function StudentPage() {
-  const session = getSession();
+  const session = await getSession();
   if (!session) redirect("/login");
   if (session.role !== "student") redirect("/admin");
 

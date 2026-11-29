@@ -5,24 +5,33 @@
 ## 技術スタック
 - Next.js 14 (App Router) + TypeScript
 - Tailwind CSS + Lucide React
+- Prisma + SQLite
 
 ## セットアップ
 
 ```bash
+cp .env.example .env.local
+# .env.local の SESSION_SECRET と INITIAL_PASSWORD を、自分だけの値に書き換える
 npm install
+npm run db:setup
 npm run dev
 ```
+
 → http://localhost:3000 を開く
 
-## デフォルトアカウント
+`SESSION_SECRET` はログインのクッキーを署名する長いランダム文字列です。`INITIAL_PASSWORD` は初回シードと生徒追加のときだけ使い、データベースにはハッシュだけを保存します。どちらも git に入れないでください。
 
-| 名前 | パスワード | 役割 |
-|------|-----------|------|
-| 管理者太郎 | nusc | 管理者 |
-| 山田花子 | nusc | 生徒 |
-| 佐藤次郎 | nusc | 生徒 |
-| 鈴木三郎 | nusc | 生徒 |
-| 田中四郎 | nusc | 生徒 |
+## サンプルアカウント
+
+シードが作る名前です。パスワードは環境変数 `INITIAL_PASSWORD` で、ソースには書きません。
+
+| 名前 | 役割 |
+|------|------|
+| 管理者太郎 | 管理者 |
+| 山田花子 | 生徒 |
+| 佐藤次郎 | 生徒 |
+
+生徒を追加したときも、同じ初期パスワードのハッシュが保存されます。
 
 ## 機能
 ### 管理者（青テーマ）
@@ -36,5 +45,4 @@ npm run dev
 - 連絡済み確認
 
 ## データについて
-インメモリストア使用。サーバー再起動でリセットされます。
-本番環境では src/lib/db.ts をDBに差し替えてください。
+データは SQLite（`prisma/dev.db`）に保存します。このファイルは git に含めません。
