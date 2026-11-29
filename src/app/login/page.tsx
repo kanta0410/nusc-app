@@ -113,12 +113,6 @@ export default function LoginPage() {
               {loading ? "ログイン中..." : "ログイン"}
             </button>
           </form>
-
-          <div className="mt-6 pt-5 border-t border-gray-100">
-            <p className="text-xs text-gray-400 text-center">
-              デフォルトパスワード: <code className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-600">nusc</code>
-            </p>
-          </div>
         </div>
       </div>
     </div>

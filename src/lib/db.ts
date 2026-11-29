@@ -1,5 +1,4 @@
 import { PrismaClient } from '@prisma/client'
-import { Student, Activity, Absence } from "@/types";
 
 const prismaClientSingleton = () => {
   return new PrismaClient()
@@ -24,11 +23,11 @@ export const db = {
   getStudentById: async (id: string) => {
     return await prisma.student.findUnique({ where: { id } });
   },
-  addStudent: async (name: string) => {
+  addStudent: async (name: string, passwordHash: string) => {
     return await prisma.student.create({
       data: {
         name,
-        password: "nusc",
+        password: passwordHash,
         role: "student",
       },
     });
@@ -78,10 +77,16 @@ export const db = {
   getAbsences: async () => {
     return await prisma.absence.findMany();
   },
+  getAbsenceById: async (id: string) => {
+    return await prisma.absence.findUnique({ where: { id } });
+  },
+  getAbsencesByStudent: async (student_id: string) => {
+    return await prisma.absence.findMany({ where: { student_id } });
+  },
   getAbsencesByActivity: async (activity_id: string) => {
     return await prisma.absence.findMany({
       where: { activity_id },
-      include: { student: true }
+      include: { student: { select: { name: true } } },
     });
   },
   getAbsenceByStudentAndActivity: async (
